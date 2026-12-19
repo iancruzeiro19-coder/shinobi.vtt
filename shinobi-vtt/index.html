@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shinobi VTT — Mesa Virtual de RPG Naruto</title>
+
+    <!-- Google Fonts: Cinzel & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- CSS Modularizado -->
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/header.css">
+    <link rel="stylesheet" href="css/lobby.css">
+    <link rel="stylesheet" href="css/vtt.css">
+    <link rel="stylesheet" href="css/componentes.css">
+    <link rel="stylesheet" href="css/responsivo.css">
+
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <!-- Modal de Ficha / Poderes Elementares / Perícias / Confirmações -->
+    <div id="character-sheet-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <button type="button" id="btn-close-sheet" class="modal-close-btn" title="Fechar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div id="sheet-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- Cabeçalho -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand-box">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="#ffffff" class="animate-spin-slow">
+                        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2ZM12 9.5C10.62 9.5 9.5 10.62 9.5 12C9.5 13.38 10.62 14.5 12 14.5C13.38 14.5 14.5 13.38 14.5 12C14.5 10.62 13.38 9.5 12 9.5Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">SHINOBI <span>VTT</span></div>
+                    <div class="brand-sub">Mesa Virtual de RPG • Dados 3D &amp; Controle do Mestre</div>
+                </div>
+            </div>
+
+            <div id="header-room-controls" class="room-controls hidden">
+                <div class="room-code-pill">
+                    <span style="color:#94a3b8;">Sala:</span>
+                    <span id="display-room-code" class="room-code-value">------</span>
+                    <button type="button" id="btn-copy-invite" class="btn-hdr" title="Copiar Convite">
+                        <i class="fa-solid fa-share-nodes"></i> Convidar
+                    </button>
+                </div>
+
+                <button type="button" id="btn-open-powers-modal" class="btn-hdr hidden" title="Poderes, Aptidões e Atalhos">
+                    <i class="fa-solid fa-sparkles" style="color:#c084fc;"></i> Poderes &amp; Aptidões
+                </button>
+
+                <button type="button" id="btn-toggle-sound" class="btn-hdr" title="Som">
+                    <i id="sound-icon" class="fa-solid fa-volume-high" style="color:#c084fc;"></i>
+                </button>
+
+                <button type="button" id="btn-export-sheet" class="btn-hdr hidden" title="Guardar minha ficha">
+                    <i class="fa-solid fa-floppy-disk"></i> Salvar Ficha
+                </button>
+
+                <button type="button" id="btn-leave-room" class="btn-hdr btn-hdr-danger" title="Sair da Mesa">
+                    <i class="fa-solid fa-door-open"></i> Sair
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         TELA 1: LOBBY / CRIAÇÃO DE PERSONAGEM (FLUXO EM 12 ETAPAS)
+         ===================================================================== -->
+    <main id="lobby-screen">
+        <div class="lobby-card">
+            <div class="lobby-header">
+                <span class="lobby-badge">Registro Ninja</span>
+                <h1 class="lobby-title">Crie seu Shinobi</h1>
+                <p id="lobby-nc-desc" class="lobby-desc">Siga as etapas abaixo para definir conceito, nível, linhagem, distribuição de pontos e revisar sua ficha.</p>
+            </div>
+
+            <div id="character-creation-section">
+                <div style="display:flex; flex-direction:column; gap:16px;">
+
+                    <!-- ETAPAS 1 e 2: CONCEITO + NÍVEL SHINOBI (NC) -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:16px;">
+                        <!-- 1. CONCEITO DO PERSONAGEM -->
+                        <div class="attr-box" style="display:flex; flex-direction:column; gap:12px;">
+                            <div class="attr-box-header" style="margin-bottom:0;">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.98rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(168,85,247,0.28); color:#e9d5ff; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">1</span>
+                                        Conceito do Personagem
+                                    </div>
+                                    <div style="font-size:0.7rem; color:#94a3b8;">Identidade, vila e estilo do seu shinobi</div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="shinobi-name" class="field-label">
+                                    Nome do Personagem <span style="color:#a855f7; text-transform:none; font-weight:500;">(Opcional — vazio = Desconhecido)</span>
+                                </label>
+                                <input type="text" id="shinobi-name" maxlength="24" class="text-input" placeholder="Ex: Kakashi, Sasuke ou deixe vazio...">
+                            </div>
+
+                            <div>
+                                <label for="shinobi-description" class="field-label">
+                                    Aparência, Personalidade &amp; História <span style="color:#a855f7; text-transform:none; font-weight:500;">(Opcional)</span>
+                                </label>
+                                <textarea id="shinobi-description" rows="2" maxlength="240" class="text-input" style="resize:vertical; min-height:56px;" placeholder="Idade, aparência, personalidade, história e estilo de combate..."></textarea>
+                            </div>
+
+                            <div>
+                                <label class="field-label">Vila Oculta / Afiliação</label>
+                                <div id="village-selector" class="villages-grid"></div>
+                            </div>
+                        </div>
+
+                        <!-- 2. NÍVEL SHINOBI / NÍVEL DE CAMPANHA (NC) -->
+                        <div class="attr-box" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+                            <div>
+                                <div class="attr-box-header">
+                                    <div>
+                                        <div class="font-ninja" style="font-weight:700; font-size:0.98rem; color:#fff;">
+                                            <span style="display:inline-block; background:rgba(245,158,11,0.25); color:#fde68a; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">2</span>
+                                            Nível Shinobi (NC)
+                                        </div>
+                                        <div style="font-size:0.7rem; color:#94a3b8;">Define todos os pontos disponíveis e limites de evolução</div>
+                                    </div>
+                                    <div class="points-pill">
+                                        <strong id="preview-level-rank" class="font-mono" style="color:#fbbf24; font-size:0.78rem;">Nv. 4 • Estudante / Genin</strong>
+                                    </div>
+                                </div>
+
+                                <div style="margin-bottom:10px;">
+                                    <label for="nc-selector" class="field-label" style="margin-bottom:4px;">Selecione o Nível de Campanha (NC)</label>
+                                    <select id="nc-selector" class="text-input" style="padding:8px 10px; font-size:0.84rem;"></select>
+                                </div>
+
+                                <div id="nc-budget-summary" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+                            </div>
+
+                            <div style="padding-top:8px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.72rem; color:#94a3b8;">
+                                <span>Alterar o NC recalcula automaticamente tetos e orçamentos.</span>
+                                <button type="button" id="btn-reset-attributes" style="background:none; border:none; color:#f87171; font-weight:700; cursor:pointer; text-decoration:underline; white-space:nowrap;">
+                                    Resetar Tudo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ETAPAS 3 e 4: CLÃ / HIJUTSU + ATRIBUTOS -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:16px;">
+                        <!-- 3. CLÃ OU HIJUTSU -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(56,189,248,0.22); color:#bae6fd; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">3</span>
+                                        Clã ou Hijutsu
+                                    </div>
+                                    <div style="font-size:0.7rem; color:#94a3b8;">Opcional (0 PP) • Libera aptidões e poderes exclusivos</div>
+                                </div>
+                                <div class="points-pill">
+                                    <span id="lineage-badge" class="font-mono" style="color:#38bdf8; font-size:0.78rem;">Nenhum</span>
+                                </div>
+                            </div>
+
+                            <label for="chk-allow-lineage-combo" style="display:flex; align-items:center; gap:7px; font-size:0.72rem; color:#fde68a; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); padding:6px 9px; border-radius:8px; margin-bottom:8px; cursor:pointer;">
+                                <input type="checkbox" id="chk-allow-lineage-combo">
+                                <span>Permitir combinações opcionais (Regra do Mestre)</span>
+                            </label>
+
+                            <div id="lineage-selector" style="max-height:255px; overflow-y:auto; padding-right:2px;"></div>
+
+                            <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-color); font-size:0.72rem;">
+                                <span id="lineage-status" style="color:#94a3b8;">Sem Clã ou Hijutsu selecionado (padrão válido).</span>
+                            </div>
+                        </div>
+
+                        <!-- 4. ATRIBUTOS -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.98rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(168,85,247,0.28); color:#e9d5ff; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">4</span>
+                                        Atributos
+                                    </div>
+                                    <div id="attr-limits-hint" style="font-size:0.72rem; color:#94a3b8;">Mínimo: <strong>0</strong> • Máximo: <strong>4 pontos</strong> por atributo</div>
+                                </div>
+                                <div class="points-pill">
+                                    <span style="color:#cbd5e1;">Livres:</span>
+                                    <span id="points-remaining-badge" class="font-mono" style="color:#c084fc; font-size:0.9rem;">12 / 12</span>
+                                </div>
+                            </div>
+
+                            <div id="attributes-builder-list" style="max-height:315px; overflow-y:auto; padding-right:4px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- ETAPAS 5 e 6: HABILIDADES DE COMBATE + PERÍCIAS -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:16px;">
+                        <!-- 5. HABILIDADES DE COMBATE -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(248,113,113,0.24); color:#fecaca; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">5</span>
+                                        Habilidades de Combate
+                                    </div>
+                                    <div style="font-size:0.7rem; color:#94a3b8;">Base 3 • Transfira até <strong>2 pontos</strong> entre si (Soma 12)</div>
+                                </div>
+                                <div class="points-pill">
+                                    <span style="color:#cbd5e1;">Bases:</span>
+                                    <span id="combat-skills-badge" class="font-mono" style="color:#34d399; font-size:0.88rem;">12 / 12</span>
+                                </div>
+                            </div>
+
+                            <div id="combat-skills-builder-list"></div>
+
+                            <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.72rem; color:#94a3b8;">
+                                <span id="combat-skills-status" style="color:#34d399; font-weight:600;">Distribuição válida (0/2 transferidos)</span>
+                                <button type="button" id="btn-reset-combat-skills" style="background:none; border:none; color:#c084fc; font-weight:600; cursor:pointer; text-decoration:underline;">
+                                    Restaurar bases
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 6. PERÍCIAS -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(34,211,238,0.22); color:#a5f3fc; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">6</span>
+                                        Perícias
+                                    </div>
+                                    <div id="skills-cap-hint" style="font-size:0.7rem; color:#94a3b8;">Inicial = ½ Atributo (↑) • Máx. <strong>+2</strong> por perícia no NC 4</div>
+                                </div>
+                                <div class="points-pill">
+                                    <span style="color:#cbd5e1;">Livres:</span>
+                                    <span id="skills-points-badge" class="font-mono" style="color:#22d3ee; font-size:0.88rem;">8 / 8</span>
+                                </div>
+                            </div>
+
+                            <div id="skills-filter-bar" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:7px;"></div>
+
+                            <div id="skills-builder-list" style="max-height:285px; overflow-y:auto; padding-right:4px;"></div>
+
+                            <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.71rem; color:#94a3b8;">
+                                <span id="skills-status-text">Distribua seus pontos de perícia (todas permanecem visíveis na ficha).</span>
+                                <button type="button" id="btn-reset-skills" style="background:none; border:none; color:#c084fc; font-weight:600; cursor:pointer; text-decoration:underline; white-space:nowrap;">
+                                    Zerar perícias
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ORÇAMENTO COMPARTILHADO DE PONTOS DE PODER (PASSOS 7 e 8) -->
+                    <div id="shared-pp-banner" style="background:rgba(147,51,234,0.12); border:1px solid rgba(168,85,247,0.35); border-radius:12px; padding:10px 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; font-size:0.76rem; color:#e9d5ff;">
+                        <span><i class="fa-solid fa-coins" style="color:#fbbf24; margin-right:6px;"></i><strong>Orçamento Compartilhado de Pontos de Poder (PP):</strong> Aptidões extras (2 PP) e Poderes (1 PP/nível) usam a mesma reserva.</span>
+                        <span class="font-mono" style="font-weight:800; color:#34d399;">Saldo livre: 4 / 4 PP</span>
+                    </div>
+
+                    <!-- ETAPAS 7 e 8: APTIDÕES + PODERES -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:16px;">
+                        <!-- 7. APTIDÕES -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(251,191,36,0.22); color:#fde68a; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">7</span>
+                                        Aptidões
+                                    </div>
+                                    <div style="font-size:0.7rem; color:#94a3b8;"><strong>3 gratuitas</strong> (incl. até 1 restrita Genin NC4) • Extras: <strong>2 PP</strong> cada</div>
+                                </div>
+                                <div class="points-pill" style="gap:8px;">
+                                    <span style="color:#cbd5e1;">Gratuitas:</span>
+                                    <span id="aptitudes-free-badge" class="font-mono" style="color:#34d399; font-size:0.84rem;">0 / 3</span>
+                                    <span style="color:#64748b;">|</span>
+                                    <span id="aptitudes-pp-cost-badge" class="font-mono" style="color:#c084fc; font-size:0.82rem;">0 PP</span>
+                                </div>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+                                <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); border-radius:9px; padding:7px 9px;">
+                                    <div style="font-size:0.68rem; font-weight:800; color:#34d399; text-transform:uppercase; margin-bottom:5px;">
+                                        Gratuitas (3)
+                                    </div>
+                                    <div id="aptitudes-free-list" style="display:flex; flex-direction:column; gap:4px;"></div>
+                                </div>
+                                <div style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.28); border-radius:9px; padding:7px 9px;">
+                                    <div style="font-size:0.68rem; font-weight:800; color:#c084fc; text-transform:uppercase; margin-bottom:5px;">
+                                        Adicionais (2 PP)
+                                    </div>
+                                    <div id="aptitudes-paid-list" style="display:flex; flex-direction:column; gap:4px;"></div>
+                                </div>
+                            </div>
+
+                            <div id="aptitudes-filter-bar" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:7px;"></div>
+
+                            <div id="aptitudes-catalog-list" style="max-height:220px; overflow-y:auto; padding-right:3px; display:flex; flex-direction:column; gap:5px;"></div>
+
+                            <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.71rem; color:#94a3b8;">
+                                <span id="aptitudes-status-text">Escolha até 3 aptidões gratuitas ou compre extras por 2 PP.</span>
+                                <button type="button" id="btn-reset-aptitudes" style="background:none; border:none; color:#c084fc; font-weight:600; cursor:pointer; text-decoration:underline;">
+                                    Limpar aptidões
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 8. PODERES -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(192,132,252,0.24); color:#f3e8ff; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">8</span>
+                                        <span id="powers-title-label">Poderes Elementares &amp; Artes (4 Pontos)</span>
+                                    </div>
+                                    <div id="powers-limit-hint" style="font-size:0.7rem; color:#94a3b8;">Máx. <strong>Nv. 2</strong> no Nv. 4 (metade do NC)</div>
+                                </div>
+                                <div class="points-pill">
+                                    <span style="color:#cbd5e1;">Saldo PP:</span>
+                                    <span id="power-points-badge" class="font-mono" style="color:#c084fc; font-size:0.88rem;">4 / 4</span>
+                                </div>
+                            </div>
+
+                            <div id="powers-builder-list" style="max-height:295px; overflow-y:auto; padding-right:3px;"></div>
+
+                            <div id="powers-aptitude-pp-hint" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-color); font-size:0.71rem; color:#94a3b8;">
+                                Poderes + Aptidões extras compartilham seus Pontos de Poder (PP).
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ETAPAS 9 e 10: ATRIBUTOS SOCIAIS + ENERGIAS E VALORES DERIVADOS -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:16px;">
+                        <!-- 9. ATRIBUTOS SOCIAIS -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(244,114,182,0.22); color:#fbcfe8; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">9</span>
+                                        Atributos Sociais
+                                    </div>
+                                    <div id="social-limit-hint" style="font-size:0.7rem; color:#94a3b8;">Limite individual: <strong>2</strong> • Opcional gastar tudo</div>
+                                </div>
+                                <div class="points-pill">
+                                    <span id="social-nc-badge" class="font-mono" style="color:#fbbf24; font-size:0.76rem; margin-right:4px;">NC 4</span>
+                                    <span style="color:#cbd5e1;">Sociais:</span>
+                                    <span id="social-points-badge" class="font-mono" style="color:#f472b6; font-size:0.88rem;">0 / 2</span>
+                                </div>
+                            </div>
+
+                            <div id="social-builder-list"></div>
+
+                            <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.72rem; color:#94a3b8;">
+                                <span id="social-status-text">2 ponto(s) social(is) livre(s)</span>
+                                <button type="button" id="btn-reset-social" style="background:none; border:none; color:#c084fc; font-weight:600; cursor:pointer; text-decoration:underline;">
+                                    Zerar distribuição
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 10. ENERGIAS E VALORES DERIVADOS -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(16,185,129,0.22); color:#a7f3d0; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">10</span>
+                                        Energias e Valores Derivados
+                                    </div>
+                                    <div style="font-size:0.7rem; color:#94a3b8;">Calculados automaticamente a partir das suas escolhas</div>
+                                </div>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+                                <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.32); border-radius:9px; padding:9px 11px;">
+                                    <div style="font-size:0.7rem; font-weight:700; color:#fca5a5;">Vitalidade Máxima</div>
+                                    <div class="font-mono" style="font-size:1.15rem; font-weight:800; color:#fff; margin-top:2px;">
+                                        <strong id="preview-max-hp">30</strong> <span style="font-size:0.75rem; color:#f87171;">HP</span>
+                                    </div>
+                                    <div id="derived-hp-breakdown" style="font-size:0.65rem; color:#94a3b8; margin-top:2px;">NC + Vigor</div>
+                                </div>
+                                <div style="background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.32); border-radius:9px; padding:9px 11px;">
+                                    <div style="font-size:0.7rem; font-weight:700; color:#e9d5ff;">Chakra Máximo</div>
+                                    <div class="font-mono" style="font-size:1.15rem; font-weight:800; color:#fff; margin-top:2px;">
+                                        <strong id="preview-max-chakra">10</strong> <span style="font-size:0.75rem; color:#c084fc;">CP</span>
+                                    </div>
+                                    <div id="derived-cp-breakdown" style="font-size:0.65rem; color:#94a3b8; margin-top:2px;">Espírito + Aptidões</div>
+                                </div>
+                            </div>
+
+                            <div style="font-size:0.7rem; font-weight:700; color:#cbd5e1; margin-bottom:5px;">Habilidades de Combate Finais (Atributo + Base)</div>
+                            <div id="derived-combat-summary" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- ETAPAS 11 e 12: EQUIPAMENTOS + REVISÃO DA FICHA & ATALHOS -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:16px;">
+                        <!-- 11. EQUIPAMENTOS (PRÓXIMA ETAPA) -->
+                        <div class="attr-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+                            <div>
+                                <div class="attr-box-header">
+                                    <div>
+                                        <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                            <span style="display:inline-block; background:rgba(148,163,184,0.22); color:#e2e8f0; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">11</span>
+                                            Equipamentos &amp; Ryous
+                                        </div>
+                                        <div style="font-size:0.7rem; color:#94a3b8;">Armas, ferramentas ninjas e itens comprados com Ryous</div>
+                                    </div>
+                                    <span style="font-size:0.68rem; font-weight:700; color:#fbbf24; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.32); padding:2px 8px; border-radius:999px;">
+                                        Etapa 5 • Em breve
+                                    </span>
+                                </div>
+                                <div style="background:rgba(15,12,28,0.55); border:1px dashed rgba(148,163,184,0.28); border-radius:10px; padding:16px 14px; font-size:0.76rem; color:#94a3b8; line-height:1.5;">
+                                    Aqui ficarão o saldo inicial em <strong style="color:#fde68a;">Ryous</strong> por NC e a loja de kunais, shurikens, pergaminhos e equipamentos shinobi.
+                                </div>
+                            </div>
+
+                            <!-- TÉCNICAS DISPONÍVEIS & ATALHOS DA MESA -->
+                            <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                                    <div>
+                                        <div class="font-ninja" style="font-weight:700; font-size:0.88rem; color:#fff;">
+                                            <i class="fa-solid fa-bolt" style="color:#c084fc; margin-right:5px;"></i>Técnicas Disponíveis &amp; Atalhos da Mesa
+                                        </div>
+                                        <div style="font-size:0.68rem; color:#94a3b8;">Clique para fixar atalhos de combate</div>
+                                    </div>
+                                    <span id="abilities-count-badge" class="font-mono" style="color:#c084fc; font-size:0.72rem; font-weight:700;">3 disp. • 0 atalhos</span>
+                                </div>
+                                <div id="abilities-selector" style="display:flex; flex-direction:column; gap:6px; max-height:190px; overflow-y:auto; padding-right:2px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- 12. REVISÃO DA FICHA -->
+                        <div class="attr-box">
+                            <div class="attr-box-header">
+                                <div>
+                                    <div class="font-ninja" style="font-weight:700; font-size:0.96rem; color:#fff;">
+                                        <span style="display:inline-block; background:rgba(16,185,129,0.24); color:#a7f3d0; font-size:0.7rem; padding:1px 7px; border-radius:999px; margin-right:6px;">12</span>
+                                        Revisão da Ficha
+                                    </div>
+                                    <div style="font-size:0.7rem; color:#94a3b8;">Confira pontos gastos, mínimos e validade antes de entrar</div>
+                                </div>
+                                <div class="points-pill">
+                                    <span id="sheet-review-badge" class="font-mono" style="color:#fbbf24; font-size:0.76rem;">Verificando...</span>
+                                </div>
+                            </div>
+
+                            <div id="sheet-review-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div id="master-lobby-notice" class="hidden" style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); border-radius:14px; padding:16px; text-align:center; color:#fef3c7;">
+                <div class="font-ninja" style="font-weight:800; font-size:1.05rem; color:#fbbf24; margin-bottom:6px;">
+                    <i class="fa-solid fa-crown"></i> Modo Mestre da Mesa Selecionado
+                </div>
+                <p style="font-size:0.84rem; color:#fde68a;">
+                    A criação de ficha de jogador foi ignorada. Você entrará como <strong>Mestre da Mesa</strong> com controle de rolagens, tipos de teste, CD, HP, Chakra e Níveis.
+                </p>
+            </div>
+
+            <div class="lobby-actions">
+                <div class="create-room-stack">
+                    <button type="button" id="btn-create-room" class="btn-primary-ninja">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Criar Nova Mesa (Gerar Convite)
+                    </button>
+                    <label for="chk-is-master" class="master-checkbox-box">
+                        <input type="checkbox" id="chk-is-master">
+                        <div>
+                            <div style="font-size:0.78rem; font-weight:800; color:#fbbf24; letter-spacing:0.03em;">SER O MESTRE DA MESA</div>
+                            <div style="font-size:0.7rem; color:#fde68a;">Ignora ficha e entra direto como Mestre</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div style="text-align:center; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase;">
+                    OU
+                </div>
+
+                <div class="join-group">
+                    <input type="text" id="invite-code-input" maxlength="8" class="text-input font-mono" style="text-align:center; font-weight:800; letter-spacing:0.15em; text-transform:uppercase;" placeholder="CÓDIGO">
+                    <button type="button" id="btn-join-room" class="btn-secondary-ninja">
+                        Entrar <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div style="margin-top:12px; font-size:0.8rem; color:#e9d5ff;">
+                <label style="display:flex; gap:8px; align-items:center; cursor:pointer; font-weight:700;">
+                    <input type="checkbox" id="chk-have-char"> Já tenho um personagem (usado no botão Entrar)
+                </label>
+                <div id="import-box" class="hidden" style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
+                    <textarea id="ficha-input" rows="4" class="x-input" placeholder="Cole aqui o código da sua ficha..."></textarea>
+                    <label style="font-size:0.72rem; color:#94a3b8;">Ou escolha o arquivo da ficha: <input type="file" id="ficha-file" accept=".txt,.json"></label>
+                </div>
+            </div>
+
+            <div id="auth-status" style="margin-top:16px; text-align:center; font-size:0.75rem; color:#94a3b8; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#eab308;"></span>
+                <span style="color:#fde047;">Conectando à rede multiplayer online...</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         TELA 2: MESA VIRTUAL (VTT)
+         ===================================================================== -->
+    <div id="vtt-screen" class="hidden">
+
+        <!-- COLUNA 1: ESQUADRÃO -->
+        <aside class="vtt-column">
+            <div class="panel-card" style="flex:1; display:flex; flex-direction:column;">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i class="fa-solid fa-users" style="color:#a855f7;"></i>
+                        Esquadrão (<span id="player-count">0</span>)
+                    </div>
+                    <span style="font-size:0.7rem; background:rgba(16,185,129,0.14); color:#34d399; border:1px solid rgba(16,185,129,0.35); padding:2px 8px; border-radius:999px; font-weight:600;">
+                        ● Online
+                    </span>
+                </div>
+
+                <div id="master-presence-banner" class="master-presence-card hidden">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="width:28px; height:28px; border-radius:8px; background:rgba(245,158,11,0.22); border:1px solid rgba(245,158,11,0.5); display:flex; align-items:center; justify-content:center; color:#fbbf24;">
+                            <i class="fa-solid fa-crown"></i>
+                        </span>
+                        <div>
+                            <div style="font-size:0.8rem; font-weight:800; color:#fef3c7;">Mestre da Mesa</div>
+                            <div style="font-size:0.68rem; color:#fcd34d;">No comando da partida</div>
+                        </div>
+                    </div>
+                    <span style="font-size:0.65rem; font-weight:800; background:rgba(245,158,11,0.2); color:#fbbf24; padding:2px 6px; border-radius:6px;">MESTRE</span>
+                </div>
+
+                <div id="players-list" style="flex:1; overflow-y:auto;"></div>
+            </div>
+
+            <div class="panel-card extra-panel">
+                <div class="panel-title"><i class="fa-solid fa-skull" style="color:#f87171;"></i> Inimigos / NPCs</div>
+                <div id="enemy-form" class="hidden" style="margin-top:8px; display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                    <input id="enemy-name" class="x-input" maxlength="24" placeholder="Nome" style="grid-column:1/-1;">
+                    <input id="enemy-hp" class="x-input" type="number" min="1" max="9999" placeholder="HP" style="grid-column:1/-1;">
+                    <label style="font-size:0.74rem; color:#fde68a;"><input type="checkbox" id="enemy-hidden" checked> Esconder HP</label>
+                    <button type="button" id="btn-add-enemy" class="x-btn">Adicionar</button>
+                </div>
+                <div id="enemy-list"></div>
+            </div>
+        </aside>
+
+        <!-- COLUNA 2: MESA 3D & CONTROLES -->
+        <section class="vtt-column">
+            <div id="dice-stage" class="dice-stage-wrapper">
+                <canvas id="dice-3d-canvas"></canvas>
+
+                <div class="stage-hud-top">
+                    <div id="stage-empty-hint" class="hud-glass" style="display:flex; align-items:center; gap:10px;">
+                        <i class="fa-solid fa-dice-d20" style="color:#c084fc; font-size:1.25rem;"></i>
+                        <div>
+                            <div class="font-ninja" style="font-size:0.85rem; font-weight:700; color:#fff;">Mesa 3D Pronta</div>
+                            <div style="font-size:0.72rem; color:#94a3b8;">Adicione dados à bandeja e arremesse na mesa!</div>
+                        </div>
+                    </div>
+
+                    <div id="stage-active-header" class="hud-glass hidden" style="flex:1; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <div style="min-width:0;">
+                            <div style="display:flex; align-items:center; gap:6px; font-size:0.78rem;">
+                                <span id="stage-player-badge" style="font-weight:700; color:#c084fc;">Shinobi</span>
+                                <span style="color:#64748b;">•</span>
+                                <span id="stage-formula" class="font-mono" style="font-size:0.72rem; color:#e2e8f0; background:rgba(0,0,0,0.45); padding:2px 6px; border-radius:5px;">1d20</span>
+                            </div>
+                            <div id="stage-jutsu" class="font-ninja" style="font-size:0.82rem; font-weight:700; color:#e9d5ff; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Rolagem</div>
+                        </div>
+                        <div id="stage-crit-label"></div>
+                    </div>
+                </div>
+
+                <div id="stage-hud-bottom" class="stage-hud-bottom hidden">
+                    <div id="stage-breakdown" class="hud-glass font-mono" style="font-size:0.76rem; color:#e2e8f0; max-width:68%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        [ 20 ]
+                    </div>
+                    <div id="stage-total-card" class="total-score-box">
+                        <span style="display:block; font-size:0.62rem; text-transform:uppercase; letter-spacing:0.12em; color:#94a3b8; font-weight:700;">Total</span>
+                        <span id="stage-total" class="font-ninja" style="font-size:2rem; font-weight:800; color:#fff; line-height:1;">20</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Iniciativa e turnos -->
+            <div id="initiative-panel" class="panel-card hidden">
+                <div class="panel-title"><i class="fa-solid fa-bolt" style="color:#fbbf24;"></i> <span id="initiative-title">Iniciativa</span></div>
+                <div id="initiative-list"></div>
+                <div id="initiative-actions" class="x-actions"></div>
+            </div>
+
+            <!-- Painel do Mestre -->
+            <div id="master-controls-panel" class="panel-card hidden">
+                <div class="master-panel-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <span class="font-ninja" style="font-size:0.86rem; font-weight:800; color:#fbbf24;">
+                            <i class="fa-solid fa-crown"></i> Painel de Comando do Mestre
+                        </span>
+                        <span style="font-size:0.68rem; color:#fde68a; background:rgba(245,158,11,0.18); padding:2px 7px; border-radius:6px; font-weight:700;">SOMENTE MESTRE</span>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                        <div>
+                            <label for="master-target-select" style="display:block; font-size:0.68rem; color:#fde68a; font-weight:700; margin-bottom:3px;">Alvo / Jogador</label>
+                            <select id="master-target-select" style="width:100%; background:#0e0b1c; border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:7px 8px; color:#fff; font-size:0.78rem;">
+                                <option value="MASTER">Mestre (Rolagem Direta)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="master-test-type-select" style="display:block; font-size:0.68rem; color:#fde68a; font-weight:700; margin-bottom:3px;">Tipo de Teste (Combate / Atributo / Perícia / Social)</label>
+                            <select id="master-test-type-select" style="width:100%; background:#0e0b1c; border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:7px 8px; color:#fff; font-size:0.78rem;">
+                                <option value="none">Rolar por rolar (+0)</option>
+                                <optgroup label="Habilidades de Combate">
+                                    <option value="cc">Combate Corporal (CC = FOR + Base)</option>
+                                    <option value="cd">Combate à Distância (CD = DES + Base)</option>
+                                    <option value="esq">Esquiva (ESQ = AGI + Base)</option>
+                                    <option value="lm">Ler Movimento (LM = PER + Base)</option>
+                                </optgroup>
+                                <optgroup label="Atributos">
+                                    <option value="forca">Ataque Físico / Força</option>
+                                    <option value="destreza">Ataque Precisão / Destreza</option>
+                                    <option value="agilidade">Agilidade / Esquiva</option>
+                                    <option value="percepcao">Percepção / Sentidos</option>
+                                    <option value="inteligencia">Inteligência / Estratégia</option>
+                                    <option value="vigor">Vigor / Resistência</option>
+                                    <option value="espirito">Espírito / Controle Chakra</option>
+                                </optgroup>
+                                <optgroup label="Perícias">
+                                    <option value="acrobacia">Acrobacia</option>
+                                    <option value="arte">Arte</option>
+                                    <option value="atletismo">Atletismo</option>
+                                    <option value="ciencias_naturais">Ciências Naturais</option>
+                                    <option value="concentracao">Concentração</option>
+                                    <option value="cultura">Cultura</option>
+                                    <option value="disfarces">Disfarces</option>
+                                    <option value="escapar">Escapar</option>
+                                    <option value="furtividade">Furtividade</option>
+                                    <option value="lidar_com_animais">Lidar com Animais (Treino obrig.)</option>
+                                    <option value="mecanismos">Mecanismos (Treino obrig.)</option>
+                                    <option value="medicina">Medicina (Treino obrig.)</option>
+                                    <option value="ocultismo">Ocultismo (Treino obrig.)</option>
+                                    <option value="prestidigitacao">Prestidigitação</option>
+                                    <option value="procurar">Procurar</option>
+                                    <option value="prontidao">Prontidão</option>
+                                    <option value="rastrear">Rastrear</option>
+                                    <option value="veneficio">Venefício (Treino obrig.)</option>
+                                </optgroup>
+                                <optgroup label="Atributos Sociais">
+                                    <option value="carisma">Carisma</option>
+                                    <option value="manipulacao">Manipulação</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:8px;">
+                        <label for="master-dc-input" style="display:block; font-size:0.68rem; color:#fde68a; font-weight:700; margin-bottom:3px;">Dificuldade / CD (Opcional)</label>
+                        <input type="number" id="master-dc-input" min="1" max="999" placeholder="Ex: 15 (deixe vazio para sem restrição)" style="width:100%; background:#0e0b1c; border:1px solid rgba(245,158,11,0.45); border-radius:8px; padding:7px 8px; color:#fff; font-size:0.78rem; font-family:monospace;">
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+                        <button type="button" id="btn-master-request-roll" style="padding:9px 10px; border-radius:10px; border:1px solid rgba(245,158,11,0.65); background:rgba(217,119,6,0.28); color:#fef3c7; font-weight:700; font-size:0.78rem; cursor:pointer;">
+                            <i class="fa-solid fa-bullhorn"></i> Solicitar Teste
+                        </button>
+                        <button type="button" id="btn-master-execute-roll" style="padding:9px 10px; border-radius:10px; border:none; background:linear-gradient(90deg, #d97706, #b45309); color:#fff; font-weight:800; font-size:0.78rem; cursor:pointer;">
+                            <i class="fa-solid fa-dice-d20"></i> <span id="master-roll-label">Rolar (Mestre)</span>
+                        </button>
+                    </div>
+                    <label style="display:block; font-size:0.68rem; color:#fde68a; font-weight:700; margin-bottom:8px;"><span>🎯 Alvo (o total do dado vira dano ou cura)</span>
+                        <select id="attack-master" class="x-input" style="margin-top:3px;"></select>
+                        <select id="attack-effect" class="x-input" style="margin-top:4px;">
+                            <option value="dano">⚔️ Causa dano (diminui HP)</option>
+                            <option value="cura">💚 Cura (aumenta HP)</option>
+                        </select>
+                    </label>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <label style="font-size:0.76rem; color:#fde68a; font-weight:700; cursor:pointer;"><input type="checkbox" id="chk-secret-roll"> 🔒 Rolagem secreta</label>
+                        <button type="button" id="btn-start-initiative" class="x-btn">⚡ Pedir Iniciativa</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Painel de Dados & Técnicas -->
+            <div class="panel-card" style="display:flex; flex-direction:column; gap:12px;">
+                <div id="player-challenge-banner" class="challenge-banner-box hidden">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <div>
+                            <div style="font-size:0.68rem; font-weight:800; color:#e9d5ff; text-transform:uppercase;">
+                                <i class="fa-solid fa-crown" style="color:#fbbf24;"></i> Teste Solicitado pelo Mestre
+                            </div>
+                            <div id="challenge-banner-text" style="font-size:0.8rem; font-weight:700; color:#fff; margin-top:2px;">Aguardando...</div>
+                        </div>
+                        <span id="challenge-dc-badge" class="font-mono" style="background:rgba(0,0,0,0.45); border:1px solid #c084fc; color:#f3e8ff; padding:3px 8px; border-radius:8px; font-size:0.74rem; font-weight:800;"></span>
+                    </div>
+                </div>
+
+                <div id="player-dice-builder-section">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+                        <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#cbd5e1;">1. Dados na Bandeja</span>
+                        <span id="dice-lock-badge" style="font-size:0.68rem; font-weight:700; color:#c084fc;"></span>
+                    </div>
+                    <div class="dice-buttons-grid">
+                        <button type="button" data-add-die="4" class="add-die-btn"><span style="font-size:0.65rem; color:#94a3b8;">+1</span><span class="font-ninja" style="font-weight:800; font-size:0.9rem;">d4</span></button>
+                        <button type="button" data-add-die="6" class="add-die-btn"><span style="font-size:0.65rem; color:#94a3b8;">+1</span><span class="font-ninja" style="font-weight:800; font-size:0.9rem;">d6</span></button>
+                        <button type="button" data-add-die="8" class="add-die-btn"><span style="font-size:0.65rem; color:#94a3b8;">+1</span><span class="font-ninja" style="font-weight:800; font-size:0.9rem;">d8</span></button>
+                        <button type="button" data-add-die="10" class="add-die-btn"><span style="font-size:0.65rem; color:#94a3b8;">+1</span><span class="font-ninja" style="font-weight:800; font-size:0.9rem;">d10</span></button>
+                        <button type="button" data-add-die="12" class="add-die-btn"><span style="font-size:0.65rem; color:#94a3b8;">+1</span><span class="font-ninja" style="font-weight:800; font-size:0.9rem;">d12</span></button>
+                        <button type="button" data-add-die="20" class="add-die-btn"><span style="font-size:0.65rem; color:#c084fc;">+1</span><span class="font-ninja" style="font-weight:800; font-size:0.9rem; color:#e9d5ff;">d20</span></button>
+                        <button type="button" data-add-die="100" class="add-die-btn"><span style="font-size:0.65rem; color:#94a3b8;">+1</span><span class="font-ninja" style="font-weight:800; font-size:0.9rem;">d100</span></button>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#cbd5e1;">
+                            2. Bandeja (<span id="tray-total-dice-count" style="color:#c084fc;">1 dado</span>)
+                        </span>
+                        <button type="button" id="btn-clear-tray" style="background:none; border:none; color:#f87171; font-size:0.72rem; font-weight:600; cursor:pointer;">
+                            <i class="fa-solid fa-trash-can"></i> Limpar
+                        </button>
+                    </div>
+                    <div id="dice-tray-container" class="tray-box"></div>
+                </div>
+
+                <div id="master-bonus-box" style="background:var(--bg-panel); border:1px solid var(--border-color); border-radius:11px; padding:9px 11px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <span style="font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#94a3b8;">Bônus Extra do Mestre</span>
+                        <span id="bonus-display" class="font-mono" style="font-weight:800; font-size:0.85rem; color:#cbd5e1;">+0</span>
+                    </div>
+                    <div class="bonus-pills">
+                        <button type="button" id="btn-bonus-minus" class="pill-btn">-</button>
+                        <button type="button" data-bonus="-2" class="pill-btn bonus-pill-btn">-2</button>
+                        <button type="button" data-bonus="0" class="pill-btn bonus-pill-btn active">0</button>
+                        <button type="button" data-bonus="2" class="pill-btn bonus-pill-btn">+2</button>
+                        <button type="button" data-bonus="5" class="pill-btn bonus-pill-btn">+5</button>
+                        <button type="button" id="btn-bonus-plus" class="pill-btn">+</button>
+                    </div>
+                </div>
+
+                <div id="player-jutsu-section" style="display:flex; flex-direction:column; gap:7px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#cbd5e1;">
+                            3. Atalhos de Técnicas na Mesa (Bônus + Custo CP)
+                        </span>
+                        <span id="tech-preview-cost" class="font-mono" style="font-size:0.72rem; font-weight:800; color:#c084fc;">Custo: 0 CP</span>
+                    </div>
+                    <div id="active-techniques-checklist" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; max-height:145px; overflow-y:auto; padding-right:2px;"></div>
+                    <input type="text" id="jutsu-input" maxlength="45" class="text-input" style="padding:8px 12px; font-size:0.82rem;" placeholder="Descrição extra da ação / jutsu (opcional)...">
+                    <div id="technique-effect-preview" style="background:rgba(147,51,234,0.1); border:1px solid rgba(168,85,247,0.32); border-radius:9px; padding:6px 10px; font-size:0.72rem; color:#e9d5ff;">
+                        <span id="tech-preview-desc">Selecione um atalho acima para aplicar bônus ou custo de Chakra.</span>
+                    </div>
+                </div>
+
+                <label id="attack-box" class="hidden" style="display:block; font-size:0.72rem; font-weight:700; color:#fca5a5;"><span id="attack-label">⚔️ ALVO DO ATAQUE</span>
+                    <select id="attack-npc" class="x-input" style="margin-top:4px;"></select>
+                </label>
+
+                <button type="button" id="btn-throw-3d-dice" class="btn-primary-ninja" style="padding:13px 16px; font-family:'Cinzel', serif; font-size:0.96rem;">
+                    <i class="fa-solid fa-dice-d20"></i>
+                    <span id="btn-throw-label">Aguardando o Mestre liberar os dados...</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- COLUNA 3: PERGAMINHO DE REGISTROS -->
+        <section class="vtt-column">
+            <div class="parchment-scroll">
+                <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid rgba(76, 29, 149, 0.3); padding-bottom:10px; margin-bottom:12px;">
+                    <div class="font-ninja" style="font-weight:800; font-size:1rem; color:#3b0764; display:flex; align-items:center; gap:8px;">
+                        <i class="fa-solid fa-book-journal-whills" style="color:#6b21a8;"></i>
+                        Pergaminho de Registros
+                    </div>
+                    <span style="font-size:0.68rem; font-weight:800; text-transform:uppercase; color:#3b0764; background:rgba(76,29,149,0.14); padding:3px 8px; border-radius:6px;">
+                        Ao Vivo
+                    </span>
+                    <button type="button" id="btn-clear-history" class="x-btn hidden">Limpar</button>
+                </div>
+
+                <div id="roll-history-list" class="parchment-list">
+                    <div style="text-align:center; padding:40px 12px; color:rgba(120, 53, 15, 0.65); font-size:0.85rem; font-style:italic;">
+                        O pergaminho está em branco.<br>As invocações de dados aparecerão aqui!
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

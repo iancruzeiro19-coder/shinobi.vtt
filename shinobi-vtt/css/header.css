@@ -1,0 +1,48 @@
+.app-header {
+    width: 100%;
+    background: rgba(19, 16, 36, 0.96);
+    border-bottom: 1px solid var(--border-color);
+    padding: 12px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.brand-box { display: flex; align-items: center; gap: 12px; }
+
+.brand-icon {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #9333ea, #4338ca);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; flex-shrink: 0;
+}
+
+.brand-title { font-family: 'Cinzel', Georgia, serif; font-weight: 800; font-size: 1.18rem; color: #fff; }
+.brand-title span { color: var(--purple-light); }
+.brand-sub { font-size: 0.72rem; color: var(--text-muted); }
+
+.room-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.room-code-pill {
+    display: flex; align-items: center; gap: 8px; background: var(--bg-panel);
+    border: 1px solid var(--border-color); border-radius: 10px; padding: 5px 10px; font-size: 0.82rem;
+}
+
+.room-code-value { font-family: monospace; font-weight: 800; color: var(--purple-glow); letter-spacing: 0.14em; }
+
+.btn-hdr {
+    border: 1px solid var(--border-color); background: var(--bg-panel); color: #e2e8f0;
+    border-radius: 8px; padding: 6px 11px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+
+.btn-hdr:hover { background: var(--purple-main); border-color: var(--purple-light); color: #fff; }
+.btn-hdr-danger { background: rgba(127, 29, 29, 0.45); border-color: rgba(220, 38, 38, 0.55); color: #fecaca; }

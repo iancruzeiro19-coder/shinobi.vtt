@@ -1,0 +1,27 @@
+.lobby-card, #lobby-screen *, #vtt-screen * { min-width: 0; }
+
+@media (max-width: 1023px) {
+    #vtt-screen { grid-template-columns: minmax(0, 1fr) !important; }
+    #vtt-screen > section.vtt-column:first-of-type { order: -1; }
+    #vtt-screen > * { min-width: 0; }
+}
+
+@media (max-width: 839px) {
+    .lobby-grid, .lobby-actions { grid-template-columns: minmax(0, 1fr) !important; }
+    .villages-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+    body { overflow-x: hidden; }
+    .header-inner { flex-wrap: wrap; gap: 8px; }
+    .room-controls { width: 100%; }
+    #lobby-screen { padding: 10px !important; }
+    .lobby-card { padding: 14px !important; }
+    #vtt-screen { padding: 8px !important; }
+    .dice-stage-wrapper { height: 270px !important; min-height: 270px !important; }
+    #active-techniques-checklist { grid-template-columns: 1fr !important; }
+    .btn-hdr, .x-btn, .pill-btn, .stat-mini-btn { min-height: 36px; }
+    .bonus-pills { flex-wrap: wrap; }
+    .join-group { flex-wrap: wrap; }
+    input, select, textarea { font-size: 16px !important; }
+}
